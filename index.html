@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>سيمون — افتكر الترتيب</title>
+<meta name="description" content="لعبة سيمون: افتكر ترتيب الألوان والأصوات، وكل مستوى بيطول التسلسل.">
+<meta name="theme-color" content="#15110c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%2315110c'/%3E%3Ccircle cx='35' cy='35' r='16' fill='%23e94b3c'/%3E%3Ccircle cx='65' cy='35' r='16' fill='%23f2b134'/%3E%3Ccircle cx='35' cy='65' r='16' fill='%2327ae60'/%3E%3Ccircle cx='65' cy='65' r='16' fill='%232980b9'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#15110c;--panel:#221a12;--cream:#f4e9d6;--muted:#9b8a72;--gold:#e0a75c;--pad:clamp(14px,4vw,22px)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%}
+  body{background:var(--bg);color:var(--cream);font-family:'Tajawal',system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column;overflow:hidden;
+    background-image:radial-gradient(circle at 50% 0%,#2c2115 0%,transparent 55%)}
+  header{padding:calc(var(--pad) + env(safe-area-inset-top)) var(--pad) 0;display:flex;justify-content:space-between;align-items:center}
+  .brand{font-family:'Lalezar',serif;font-size:19px}
+  .brand small{display:block;font-family:'Tajawal',sans-serif;font-size:11px;color:var(--muted)}
+  .hud{display:flex;gap:6px}
+  .pill{border:1px solid rgba(244,233,214,.12);border-radius:999px;padding:5px 11px;font-size:11px;color:var(--muted)}
+  .pill b{color:var(--cream)}
+  main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px var(--pad) 14px;gap:14px}
+  .status{font-size:14px;color:var(--muted);min-height:22px;text-align:center}
+  .status b{color:var(--gold)}
+  .pad{position:relative;width:min(86vw,340px);aspect-ratio:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px}
+  .q{position:relative;border:0;border-radius:18px 60px 18px 60px;cursor:pointer;transition:filter .1s,transform .08s;overflow:hidden;filter:saturate(.85) brightness(.72)}
+  .q:nth-child(2){border-radius:60px 18px 60px 18px}
+  .q:nth-child(3){border-radius:60px 18px 60px 18px}
+  .q:nth-child(4){border-radius:18px 60px 18px 60px}
+  .q:active{transform:scale(.98)}
+  .q.lit{filter:saturate(1.1) brightness(1.35);box-shadow:0 0 40px currentColor}
+  .q span{position:absolute;inset:0;display:grid;place-items:center;font-family:'Lalezar',serif;font-size:26px;color:rgba(0,0,0,.28)}
+  .q.red{background:linear-gradient(150deg,#e94b3c,#a8291d);color:#e94b3c}
+  .q.yellow{background:linear-gradient(150deg,#f2b134,#b57c12);color:#f2b134}
+  .q.green{background:linear-gradient(150deg,#27ae60,#15753f);color:#27ae60}
+  .q.blue{background:linear-gradient(150deg,#2980b9,#17547a);color:#2980b9}
+  .center{position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);width:26%;aspect-ratio:1;border-radius:50%;background:var(--bg);
+    border:1px solid rgba(244,233,214,.12);display:grid;place-items:center;z-index:3;pointer-events:none}
+  .center b{font-family:'Lalezar',serif;font-size:20px;color:var(--gold)}
+  .center small{display:block;font-size:8px;color:var(--muted);text-align:center;margin-top:-3px}
+  .controls{display:flex;gap:8px;width:min(86vw,340px)}
+  .btn{flex:1;border:0;border-radius:12px;padding:13px;font-family:inherit;font-weight:700;font-size:13.5px;cursor:pointer;background:var(--gold);color:#2a1a05}
+  .btn.ghost{background:transparent;border:1px solid rgba(244,233,214,.18);color:var(--cream)}
+  .btn:active{transform:scale(.985)}
+  .btn:disabled{opacity:.5}
+  footer{text-align:center;font-size:10px;color:#5b4a36;padding:0 16px calc(10px + env(safe-area-inset-bottom))}
+  .toast{position:fixed;left:50%;top:12%;transform:translate(-50%,-6px);background:rgba(21,17,12,.95);border:1px solid rgba(224,167,92,.4);color:var(--gold);
+    padding:8px 15px;border-radius:999px;font-size:12px;opacity:0;transition:.25s;z-index:9;pointer-events:none}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">سيمون<small>افتكر الترتيب</small></div>
+  <div class="hud"><span class="pill">مستوى <b id="level">0</b></span><span class="pill">أفضل <b id="best">0</b></span></div>
+</header>
+<main>
+  <div class="status" id="status">دوس «ابدأ» — اللعبة هتوريك ترتيب، إنت تعيده</div>
+  <div class="pad" id="pad">
+    <button class="q red" data-i="0" type="button"><span>١</span></button>
+    <button class="q yellow" data-i="1" type="button"><span>٢</span></button>
+    <button class="q green" data-i="2" type="button"><span>٣</span></button>
+    <button class="q blue" data-i="3" type="button"><span>٤</span></button>
+    <div class="center"><div><b id="centerNum">0</b><small>LEVEL</small></div></div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="startBtn" type="button">ابدأ</button>
+    <button class="btn ghost" id="repeatBtn" type="button">عيد الترتيب</button>
+  </div>
+</main>
+<footer>٤ ألوان · ٤ نغمات · كل مستوى بيزود خطوة</footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+  const FREQ = [329.63, 261.63, 392.00, 196.00];
+  const padEl = document.getElementById('pad'), statusEl = document.getElementById('status');
+  const levelEl = document.getElementById('level'), bestEl = document.getElementById('best'), centerNum = document.getElementById('centerNum');
+  const startBtn = document.getElementById('startBtn'), repeatBtn = document.getElementById('repeatBtn'), toastEl = document.getElementById('toast');
+  const pads = [...padEl.querySelectorAll('.q')];
+  let seq = [], input = 0, level = 0, best = 0, playing = false, acceptInput = false;
+  try{ best = Number(localStorage.getItem('simon.best')||0)||0; }catch(e){}
+  bestEl.textContent = best;
+
+  let ac = null, master = null;
+  function ctx(){
+    if(!ac){ ac = new (window.AudioContext||window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .22; master.connect(ac.destination); }
+    if(ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+  function tone(f, dur){
+    const a = ctx(), t = a.currentTime;
+    const o = a.createOscillator(), g = a.createGain(), o2 = a.createOscillator();
+    o.type = 'sine'; o.frequency.value = f;
+    o2.type = 'triangle'; o2.frequency.value = f*2;
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(.5, t + .01);
+    g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); o2.connect(g); g.connect(master);
+    o.start(t); o2.start(t); o.stop(t + dur + .02); o2.stop(t + dur + .02);
+  }
+  function toast(m){ toastEl.textContent = m; toastEl.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(()=>toastEl.classList.remove('show'), 1300); }
+  const buzz = p => { if(navigator.vibrate) try{ navigator.vibrate(p); }catch(e){} };
+
+  function light(i, dur){
+    const el = pads[i];
+    el.classList.add('lit');
+    tone(FREQ[i], dur/1000 * .9);
+    setTimeout(() => el.classList.remove('lit'), dur);
+  }
+
+  function nextLevel(){
+    level++; levelEl.textContent = level; centerNum.textContent = level;
+    seq.push(Math.floor(Math.random()*4));
+    input = 0; acceptInput = false;
+    statusEl.innerHTML = 'بص كويس… <b>الترتيب ' + seq.length + '</b>';
+    playSequence();
+  }
+
+  function playSequence(){
+    playing = true; acceptInput = false;
+    const t = 450;
+    seq.forEach((v, i) => setTimeout(() => light(v, 380), t + i*520));
+    setTimeout(() => {
+      playing = false; acceptInput = true;
+      statusEl.innerHTML = 'دورك — <b>عيد الترتيب</b>';
+    }, t + seq.length*520 + 150);
+  }
+
+  function tap(i){
+    if(playing || !acceptInput) return;
+    light(i, 200); buzz(8);
+    if(seq[input] === i){
+      input++;
+      if(input === seq.length){
+        acceptInput = false;
+        if(level > best){ best = level; bestEl.textContent = best; try{ localStorage.setItem('simon.best', String(best)); }catch(e){} }
+        statusEl.innerHTML = 'صح! <b>مستوى ' + (level+1) + '</b>';
+        setTimeout(nextLevel, 750);
+      }
+    } else {
+      acceptInput = false;
+      buzz([40,60,40]);
+      const a = ctx(), t = a.currentTime;
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(80, t + .4);
+      g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.0001, t + .45);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + .5);
+      statusEl.innerHTML = 'غلط! وصلت <b>' + level + '</b> — جرب تاني';
+      startBtn.textContent = 'العب تاني';
+      startBtn.disabled = false;
+      repeatBtn.disabled = true;
+    }
+  }
+
+  function start(){
+    seq = []; level = 0; input = 0;
+    levelEl.textContent = '0'; centerNum.textContent = '0';
+    startBtn.disabled = true; repeatBtn.disabled = false;
+    statusEl.innerHTML = 'استعد…';
+    setTimeout(nextLevel, 500);
+  }
+
+  pads.forEach(p => p.addEventListener('click', () => tap(Number(p.dataset.i))));
+  startBtn.addEventListener('click', start);
+  repeatBtn.addEventListener('click', () => {
+    if(playing || !seq.length) return;
+    if(!acceptInput){ toast('مش وقته'); return; }
+    acceptInput = false; playSequence();
+  });
+  start();
+})();
+</script>
+</body>
+</html>
